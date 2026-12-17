@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireAuth0Admin } from "@/integrations/auth0/middleware";
 import { z } from "zod";
+import { velopassLanguageCode } from "./velopass-bikeshops";
 
 // legacy Supabase role-assertion helper removed — Auth0 middleware now verifies b2b_admin.
 
@@ -1054,22 +1055,7 @@ export const pushShopSignupToVelopassProV2 = createServerFn({ method: "POST" })
     let employeeError: string | null = null;
 
     if (returnedId) {
-      // Language code format used by velopass.pro is `<lang>-<country>`,
-      // e.g. `nl-be`, `fr-fr`. Fall back to `nl-be`.
-      const langBase = (row.lang || "nl").toLowerCase().slice(0, 2);
-      const countryIso = (() => {
-        const raw = String(row.country || "").trim().toUpperCase();
-        if (/^[A-Z]{2}$/.test(raw)) return raw.toLowerCase();
-        const map: Record<string, string> = {
-          BELGIE: "be", BELGIUM: "be", BELGIQUE: "be", BELGIEN: "be",
-          NEDERLAND: "nl", NETHERLANDS: "nl", HOLLAND: "nl",
-          FRANCE: "fr", FRANKRIJK: "fr",
-          LUXEMBOURG: "lu", LUXEMBURG: "lu",
-          GERMANY: "de", DUITSLAND: "de", DEUTSCHLAND: "de",
-        };
-        return map[raw.replace(/[^A-Z]/g, "")] || "be";
-      })();
-      const languageCode = `${langBase}-${countryIso}`;
+      const languageCode = velopassLanguageCode(row.lang, row.country);
 
       const employeeBody: Record<string, unknown> = {
         languageCode,

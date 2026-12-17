@@ -3,6 +3,19 @@
 
 export type GeoPoint = { lat: number; lng: number };
 
+/** API locales are a supported set, not arbitrary language/country pairs. */
+export function velopassLanguageCode(lang: string | null | undefined, country: string | null | undefined): string {
+  const language = (lang || "nl").trim().toLowerCase().slice(0, 2);
+  const isBelgium = velopassCountry(country) === "BE";
+  switch (language) {
+    case "de": return "de-de";
+    case "en": return "en-gb";
+    case "es": return "es-es";
+    case "fr": return isBelgium ? "fr-be" : "fr-fr";
+    default: return isBelgium ? "nl-be" : "nl-nl";
+  }
+}
+
 /** A usable shop location: finite numbers, inside range, and never (0, 0). */
 export function isValidLocation(p: Partial<GeoPoint> | null | undefined): p is GeoPoint {
   if (!p) return false;

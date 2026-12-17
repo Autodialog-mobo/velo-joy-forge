@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireAuth0Admin } from "@/integrations/auth0/middleware";
 import { z } from "zod";
-import { isValidLocation, velopassCountry, type CreateBikeShopBody } from "./velopass-bikeshops";
+import { isValidLocation, velopassCountry, velopassLanguageCode, type CreateBikeShopBody } from "./velopass-bikeshops";
 import { createBikeShop, geocodeAddress } from "./velopass-thirdparty.server";
 
 // Dedicated module gives the package-free push flow a fresh published RPC identity.
@@ -76,28 +76,8 @@ export const pushShopSignupToVelopassProV3 = createServerFn({ method: "POST" })
     else if (digits.length > 0) normalizedPhone = "+" + digits;
     if (normalizedPhone.length > 14) normalizedPhone = normalizedPhone.slice(0, 14);
 
-    // Velopass.pro expects a `<lang>-<country>` languageCode on both the
-    // Organisation create and the user/employee create calls.
-    const buildLanguageCode = (lang: string | null | undefined, countryRaw: string | null | undefined): string => {
-      const langBase = (lang || "nl").toLowerCase().slice(0, 2);
-      const raw = String(countryRaw || "").trim().toUpperCase();
-      let countryIso = "be";
-      if (/^[A-Z]{2}$/.test(raw)) {
-        countryIso = raw.toLowerCase();
-      } else {
-        const map: Record<string, string> = {
-          BELGIE: "be", BELGIUM: "be", BELGIQUE: "be", BELGIEN: "be",
-          NEDERLAND: "nl", NETHERLANDS: "nl", HOLLAND: "nl",
-          FRANCE: "fr", FRANKRIJK: "fr",
-          LUXEMBOURG: "lu", LUXEMBURG: "lu",
-          GERMANY: "de", DUITSLAND: "de", DEUTSCHLAND: "de",
-        };
-        countryIso = map[raw.replace(/[^A-Z]/g, "")] || "be";
-      }
-      return `${langBase}-${countryIso}`;
-    };
-
-    const languageCode = buildLanguageCode(row.lang, row.country);
+    // The shop and its contact use the same supported API locale.
+    const languageCode = velopassLanguageCode(row.lang, row.country);
 
 
     // Best-effort website lookup via Google Places Text Search v1, routed

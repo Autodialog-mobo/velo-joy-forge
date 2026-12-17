@@ -1,5 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { interpretCreateBikeShopResponse, isValidLocation, velopassCountry } from "./velopass-bikeshops";
+import { interpretCreateBikeShopResponse, isValidLocation, velopassCountry, velopassLanguageCode } from "./velopass-bikeshops";
+
+describe("supported Velopass locales", () => {
+  it.each(["BE", "DE", "AT", "CH"])("uses de-de for German in %s", (country) => {
+    expect(velopassLanguageCode("DE", country)).toBe("de-de");
+  });
+  it.each(["BE", "US", "GB"])("uses en-gb for English in %s", (country) => {
+    expect(velopassLanguageCode("en", country)).toBe("en-gb");
+  });
+  it.each(["BE", "ES"])("uses es-es for Spanish in %s", (country) => {
+    expect(velopassLanguageCode("es", country)).toBe("es-es");
+  });
+  it("keeps Belgian Dutch and French locales", () => {
+    expect(velopassLanguageCode("nl", "België")).toBe("nl-be");
+    expect(velopassLanguageCode("fr", "BE")).toBe("fr-be");
+  });
+  it.each(["NL", "FR", "LU"])("uses nl-nl and fr-fr outside Belgium (%s)", (country) => {
+    expect(velopassLanguageCode("nl", country)).toBe("nl-nl");
+    expect(velopassLanguageCode("fr", country)).toBe("fr-fr");
+  });
+  it("normalizes locale input and falls back to supported Dutch", () => {
+    expect(velopassLanguageCode(" de-BE ", "BE")).toBe("de-de");
+    expect(velopassLanguageCode(null, "BE")).toBe("nl-be");
+    expect(velopassLanguageCode("unknown", "DE")).toBe("nl-nl");
+  });
+});
 
 describe("bike-shops push rules", () => {
   it("blocks a (0, 0) or missing location", () => {
